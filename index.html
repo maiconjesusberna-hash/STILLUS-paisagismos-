@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -42,6 +43,10 @@ nav button{white-space:nowrap}
 .ai-status{padding:12px;border-radius:10px;background:#eaf3eb;color:#286541;margin-top:12px;font-size:13px}
 .ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{text-align:center;padding:25px;font-size:12px;color:#849084}
+@media(max-width:480px){
+.grid{grid-template-columns:1fr 1fr}
+main{padding:10px}
+}
 </style>
 </head>
 <body>
@@ -631,23 +636,35 @@ btn.textContent='GERANDO...';
 status.className='ai-status';
 status.textContent='Preparando a fotografia e enviando o projeto para a inteligência artificial. Isso pode levar alguns instantes...';
 document.getElementById('resultadoIA').classList.add('hidden');
+
 try{
 const fotoBase64=await prepararFotoIA(fotoSelecionada);
+
 const prompt=`Use a imagem 0 como fotografia de referência. Transforme-a em uma proposta fotorrealista de paisagismo residencial. Preserve a estrutura real do imóvel, os muros, paredes, pisos, construções, perspectiva e enquadramento da foto original. Modifique principalmente as áreas de jardim e paisagismo. Crie este projeto: ${descricao}. O resultado deve parecer uma fotografia real de um jardim pronto, com plantas proporcionais, composição profissional, acabamento de alto padrão e iluminação natural. Não inclua textos, placas, logotipos ou marcas d'água.`;
-const {data,error}=await db.functions.invoke('gerar-paisagismo',{
+
+// CORREÇÃO: nome exato da função publicada no Supabase
+const {data,error}=await db.functions.invoke('Gerar-paisagismo-',{
 body:{prompt,image:fotoBase64}
 });
+
 if(error)throw error;
+
 let imagem=data?.image||data?.image_url||data?.generated_image||data?.result?.image;
-if(typeof imagem!=='string'||!imagem)throw new Error(data?.error||'A função não retornou a imagem. Confira a função gerar-paisagismo no Supabase.');
+
+if(typeof imagem!=='string'||!imagem){
+throw new Error(data?.error||'A função não retornou a imagem. Verifique os registros da função Gerar-paisagismo- no Supabase.');
+}
+
 if(imagem.startsWith('data:')||imagem.startsWith('http://')||imagem.startsWith('https://')){
 imagemGeradaAtual=imagem;
 }else{
 imagemGeradaAtual='data:image/png;base64,'+imagem;
 }
+
 document.getElementById('imagemGerada').src=imagemGeradaAtual;
 document.getElementById('resultadoIA').classList.remove('hidden');
 status.textContent='Projeto gerado! Confira a proposta visual abaixo.';
+
 }catch(e){
 console.error('Erro ao gerar paisagismo:',e);
 status.textContent='Não foi possível gerar a imagem: '+(e.message||'Erro inesperado.');
