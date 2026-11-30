@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -39,6 +38,9 @@ nav button{white-space:nowrap}
 .empty{text-align:center;color:#879187;padding:18px}
 .result{background:#eaf3eb;padding:14px;border-radius:10px;margin-top:12px}
 .full{width:100%}
+.preview-img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px;background:#f2f5f1}
+.ai-status{padding:12px;border-radius:10px;background:#eaf3eb;color:#286541;margin-top:12px;font-size:13px}
+.ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{text-align:center;padding:25px;font-size:12px;color:#849084}
 </style>
 </head>
@@ -234,17 +236,29 @@ footer{text-align:center;padding:25px;font-size:12px;color:#849084}
 
 <section id="visual" class="hidden">
 <div class="card">
-<h2>Projetos por fotografia</h2>
-<p class="small">Selecione uma fotografia do jardim ou quintal do cliente para organizar sua proposta.</p>
-<label>Fotografia original</label>
+<h2>Projeto de paisagismo com IA</h2>
+<p class="small">Envie uma foto real do jardim ou quintal e descreva como deseja transformar o espaço. A IA vai criar uma proposta visual usando a fotografia como referência.</p>
+<label>Fotografia do local</label>
 <input type="file" id="fotoOriginal" accept="image/*">
 <div id="previewFoto"></div>
-<p class="small">A geração de imagens com IA será conectada na próxima etapa.</p>
+<label>Como deseja o paisagismo?</label>
+<textarea id="descricaoIA" rows="4" placeholder="Ex: jardim moderno, grama esmeralda, canteiros com clúsias, pedras brancas, iluminação aconchegante e caminho de placas..."></textarea>
+<button id="btnGerarIA" class="full" onclick="gerarPaisagismo()">GERAR PROJETO COM IA</button>
+<div id="statusIA" aria-live="polite"></div>
+<div id="resultadoIA" class="hidden">
+<h3>Projeto gerado</h3>
+<img id="imagemGerada" class="preview-img" alt="Projeto de paisagismo gerado por inteligência artificial">
+<div class="ai-actions">
+<button class="secondary" onclick="baixarProjetoIA()">BAIXAR IMAGEM</button>
+<button class="secondary" onclick="gerarPaisagismo()">GERAR OUTRA VERSÃO</button>
+</div>
+</div>
+<p class="small">Dica: quanto mais detalhes você informar sobre plantas, pedras, gramado, caminhos e estilo, melhor será a orientação visual.</p>
 </div>
 <div class="card">
 <h2>Editor de jardinagem 3D</h2>
 <p>Área reservada para o editor tridimensional STILLUS.</p>
-<p class="small">Na próxima etapa vamos implementar o ambiente 3D interativo com grama, plantas, pedras, caminhos e pergolados.</p>
+<p class="small">A próxima etapa será implementar o ambiente 3D interativo com grama, plantas, pedras, caminhos e pergolados.</p>
 </div>
 </section>
 
@@ -552,13 +566,107 @@ function esc(v){
 return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
+let fotoSelecionada=null;
+let imagemGeradaAtual=null;
+
 document.getElementById('fotoOriginal').addEventListener('change',function(){
 let f=this.files[0];
-if(!f)return;
-if(!f.type.startsWith('image/'))return alert('Selecione uma imagem.');
+fotoSelecionada=f||null;
+document.getElementById('resultadoIA').classList.add('hidden');
+document.getElementById('statusIA').textContent='';
+if(!f){
+document.getElementById('previewFoto').innerHTML='';
+return;
+}
+if(!f.type.startsWith('image/')){
+fotoSelecionada=null;
+this.value='';
+return alert('Selecione uma imagem válida.');
+}
+if(f.size>15*1024*1024){
+fotoSelecionada=null;
+this.value='';
+return alert('A foto deve ter no máximo 15 MB.');
+}
 let url=URL.createObjectURL(f);
-document.getElementById('previewFoto').innerHTML=`<img src="${url}" style="width:100%;border-radius:12px;margin-top:10px">`;
+document.getElementById('previewFoto').innerHTML=`<img src="${url}" class="preview-img" alt="Foto original do jardim">`;
 });
+
+async function prepararFotoIA(file){
+return new Promise((resolve,reject)=>{
+const img=new Image();
+const url=URL.createObjectURL(file);
+img.onload=()=>{
+try{
+const max=480;
+const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+const canvas=document.createElement('canvas');
+canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
+canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
+const ctx=canvas.getContext('2d');
+ctx.drawImage(img,0,0,canvas.width,canvas.height);
+URL.revokeObjectURL(url);
+resolve(canvas.toDataURL('image/jpeg',0.82));
+}catch(e){
+URL.revokeObjectURL(url);
+reject(e);
+}
+};
+img.onerror=()=>{
+URL.revokeObjectURL(url);
+reject(new Error('Não foi possível abrir a fotografia.'));
+};
+img.src=url;
+});
+}
+
+async function gerarPaisagismo(){
+if(!fotoSelecionada)return alert('Primeiro selecione uma fotografia do jardim ou quintal.');
+const descricao=document.getElementById('descricaoIA').value.trim();
+if(!descricao)return alert('Descreva como deseja o paisagismo.');
+const btn=document.getElementById('btnGerarIA');
+const status=document.getElementById('statusIA');
+btn.disabled=true;
+btn.textContent='GERANDO...';
+status.className='ai-status';
+status.textContent='Preparando a fotografia e enviando o projeto para a inteligência artificial. Isso pode levar alguns instantes...';
+document.getElementById('resultadoIA').classList.add('hidden');
+try{
+const fotoBase64=await prepararFotoIA(fotoSelecionada);
+const prompt=`Use a imagem 0 como fotografia de referência. Transforme-a em uma proposta fotorrealista de paisagismo residencial. Preserve a estrutura real do imóvel, os muros, paredes, pisos, construções, perspectiva e enquadramento da foto original. Modifique principalmente as áreas de jardim e paisagismo. Crie este projeto: ${descricao}. O resultado deve parecer uma fotografia real de um jardim pronto, com plantas proporcionais, composição profissional, acabamento de alto padrão e iluminação natural. Não inclua textos, placas, logotipos ou marcas d'água.`;
+const {data,error}=await db.functions.invoke('gerar-paisagismo',{
+body:{prompt,image:fotoBase64}
+});
+if(error)throw error;
+let imagem=data?.image||data?.image_url||data?.generated_image||data?.result?.image;
+if(typeof imagem!=='string'||!imagem)throw new Error(data?.error||'A função não retornou a imagem. Confira a função gerar-paisagismo no Supabase.');
+if(imagem.startsWith('data:')||imagem.startsWith('http://')||imagem.startsWith('https://')){
+imagemGeradaAtual=imagem;
+}else{
+imagemGeradaAtual='data:image/png;base64,'+imagem;
+}
+document.getElementById('imagemGerada').src=imagemGeradaAtual;
+document.getElementById('resultadoIA').classList.remove('hidden');
+status.textContent='Projeto gerado! Confira a proposta visual abaixo.';
+}catch(e){
+console.error('Erro ao gerar paisagismo:',e);
+status.textContent='Não foi possível gerar a imagem: '+(e.message||'Erro inesperado.');
+alert('Erro na geração: '+(e.message||'Verifique a conexão e tente novamente.'));
+}finally{
+btn.disabled=false;
+btn.textContent='GERAR PROJETO COM IA';
+}
+}
+
+function baixarProjetoIA(){
+if(!imagemGeradaAtual)return;
+const a=document.createElement('a');
+a.href=imagemGeradaAtual;
+a.download='STILLUS-projeto-paisagismo.png';
+document.body.appendChild(a);
+a.click();
+a.remove();
+}
 
 db.auth.onAuthStateChange((event,session)=>{
 if(session?.user&&!usuario){
