@@ -1,0 +1,308 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#173d2b">
+<title>STILLUS Projetos</title>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;background:#f3f6f2;color:#24372b}
+header{background:#173d2b;color:white;padding:22px 18px;border-radius:0 0 22px 22px}
+header h1{margin:0;font-size:25px;letter-spacing:2px}
+header p{margin:5px 0 0;color:#d1e3d4;font-size:12px}
+main{padding:18px;max-width:850px;margin:auto}
+.card{background:white;border-radius:15px;padding:17px;margin-bottom:14px;box-shadow:0 2px 10px #0000000b}
+h2{font-size:18px;margin:0 0 14px}
+h3{font-size:15px;margin:0 0 8px}
+input,select,textarea{width:100%;padding:13px;border:1px solid #dce5dc;border-radius:9px;margin:6px 0 12px;font-size:15px;background:white}
+button{border:0;border-radius:9px;padding:13px 16px;background:#24633e;color:white;font-size:14px;font-weight:bold;cursor:pointer}
+button.secondary{background:#e8f0e8;color:#24633e}
+button.danger{background:#a33d32}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.actions button{min-height:65px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:12px 0}
+nav button{white-space:nowrap}
+.hidden{display:none!important}
+.item{padding:12px;border-bottom:1px solid #edf0ed}
+.item:last-child{border:0}
+.small{font-size:12px;color:#718075}
+.stat{font-size:25px;font-weight:bold;color:#24633e}
+label{font-size:13px;font-weight:bold}
+#login{max-width:400px;margin:65px auto;padding:20px}
+#login .card{text-align:center;padding:28px}
+#login h1{color:#24633e;letter-spacing:3px}
+.empty{color:#879187;text-align:center;padding:20px}
+</style>
+</head>
+
+<body>
+
+<section id="login">
+<div class="card">
+<h1>STILLUS</h1>
+<p>PROJETOS</p>
+<p class="small">Jardinagem • Paisagismo • Projetos</p>
+<h2>Acesso administrativo</h2>
+<label>Senha de acesso</label>
+<input type="password" id="senha" placeholder="Digite sua senha">
+<button style="width:100%" onclick="entrar()">ENTRAR</button>
+<p class="small">Primeiro acesso: 123456</p>
+</div>
+</section>
+
+<div id="app" class="hidden">
+<header>
+<h1>STILLUS</h1>
+<p>PROJETOS | JARDINAGEM E PAISAGISMO</p>
+</header>
+
+<main>
+<nav>
+<button onclick="tela('inicio')">Início</button>
+<button onclick="tela('clientes')">Clientes</button>
+<button onclick="tela('projetos')">Projetos</button>
+<button onclick="tela('plantas')">Plantas</button>
+<button onclick="tela('medidas')">Medidas</button>
+<button onclick="tela('orcamentos')">Orçamentos</button>
+</nav>
+
+<section id="inicio">
+<div class="card">
+<h2>Painel principal</h2>
+<p>Bem-vindo ao STILLUS Projetos.</p>
+<div class="actions">
+<div class="card"><div class="stat" id="totalClientes">0</div><span class="small">Clientes</span></div>
+<div class="card"><div class="stat" id="totalProjetos">0</div><span class="small">Projetos</span></div>
+</div>
+</div>
+<div class="card">
+<h2>Acesso rápido</h2>
+<div class="actions">
+<button onclick="tela('clientes')">+ Novo cliente</button>
+<button onclick="tela('projetos')">+ Novo projeto</button>
+<button onclick="tela('medidas')">Calcular medidas</button>
+<button onclick="tela('orcamentos')">Novo orçamento</button>
+</div>
+</div>
+<div class="card">
+<h2>Projetos recentes</h2>
+<div id="recentes" class="empty">Nenhum projeto cadastrado.</div>
+</div>
+</section>
+
+<section id="clientes" class="hidden">
+<div class="card">
+<h2>Cadastro de clientes</h2>
+<label>Nome completo</label>
+<input id="cNome" placeholder="Nome do cliente">
+<label>Telefone</label>
+<input id="cTelefone" placeholder="Telefone / WhatsApp">
+<label>Endereço</label>
+<input id="cEndereco" placeholder="Endereço do serviço">
+<button onclick="salvarCliente()">SALVAR CLIENTE</button>
+</div>
+<div class="card">
+<h2>Clientes cadastrados</h2>
+<div id="listaClientes" class="empty">Nenhum cliente cadastrado.</div>
+</div>
+</section>
+
+<section id="projetos" class="hidden">
+<div class="card">
+<h2>Novo projeto</h2>
+<label>Nome do projeto</label>
+<input id="pNome" placeholder="Ex: Jardim residencial">
+<label>Cliente</label>
+<select id="pCliente"><option value="">Selecione um cliente</option></select>
+<label>Tipo de projeto</label>
+<select id="pTipo">
+<option>Jardinagem</option>
+<option>Paisagismo</option>
+<option>Plantio de grama</option>
+<option>Canteiros</option>
+<option>Projeto completo</option>
+</select>
+<label>Descrição</label>
+<textarea id="pDescricao" placeholder="Descreva o projeto..." rows="4"></textarea>
+<button onclick="salvarProjeto()">SALVAR PROJETO</button>
+</div>
+<div class="card">
+<h2>Meus projetos</h2>
+<div id="listaProjetos" class="empty">Nenhum projeto cadastrado.</div>
+</div>
+</section>
+
+<section id="plantas" class="hidden">
+<div class="card">
+<h2>Biblioteca de plantas</h2>
+<input id="buscaPlanta" placeholder="Pesquisar planta..." oninput="mostrarPlantas()">
+<div id="listaPlantas"></div>
+</div>
+</section>
+
+<section id="medidas" class="hidden">
+<div class="card">
+<h2>Calculadora de materiais</h2>
+<label>Comprimento (metros)</label>
+<input type="number" id="comprimento" placeholder="Ex: 20">
+<label>Largura (metros)</label>
+<input type="number" id="largura" placeholder="Ex: 5">
+<label>Margem extra para perdas (%)</label>
+<input type="number" id="perda" value="10">
+<button onclick="calcularArea()">CALCULAR ÁREA</button>
+<div id="resultadoArea"></div>
+</div>
+<div class="card">
+<h2>Calculadora de grama</h2>
+<p class="small">Calcula a área e a quantidade com margem de perda.</p>
+</div>
+</section>
+
+<section id="orcamentos" class="hidden">
+<div class="card">
+<h2>Novo orçamento</h2>
+<label>Descrição do serviço</label>
+<input id="oDescricao" placeholder="Ex: Plantio de grama">
+<label>Materiais (R$)</label>
+<input type="number" id="oMaterial" placeholder="0,00">
+<label>Mão de obra (R$)</label>
+<input type="number" id="oMaoObra" placeholder="0,00">
+<label>Outros custos (R$)</label>
+<input type="number" id="oOutros" placeholder="0,00">
+<button onclick="salvarOrcamento()">CALCULAR E SALVAR</button>
+<div id="resultadoOrcamento"></div>
+</div>
+<div class="card">
+<h2>Orçamentos salvos</h2>
+<div id="listaOrcamentos" class="empty">Nenhum orçamento.</div>
+</div>
+</section>
+
+<div style="text-align:center;padding:25px">
+<button class="secondary" onclick="sair()">SAIR DO APLICATIVO</button>
+<p class="small">STILLUS Projetos © 2026</p>
+</div>
+</main>
+</div>
+
+<script>
+const CHAVE='STILLUS123';
+let clientes=JSON.parse(localStorage.getItem('sp_clientes')||'[]');
+let projetos=JSON.parse(localStorage.getItem('sp_projetos')||'[]');
+let orcamentos=JSON.parse(localStorage.getItem('sp_orcamentos')||'[]');
+
+function entrar(){
+if(document.getElementById('senha').value===CHAVE){
+sessionStorage.setItem('sp_login','sim');
+abrirApp();
+}else alert('Senha incorreta.');
+}
+function abrirApp(){
+document.getElementById('login').classList.add('hidden');
+document.getElementById('app').classList.remove('hidden');
+atualizar();
+}
+function sair(){
+sessionStorage.removeItem('sp_login');
+location.reload();
+}
+function tela(id){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+atualizar();
+}
+function salvar(dados,chave){
+localStorage.setItem(chave,JSON.stringify(dados));
+}
+function salvarCliente(){
+let nome=document.getElementById('cNome').value.trim();
+if(!nome)return alert('Informe o nome do cliente.');
+clientes.push({
+id:Date.now(),
+nome,
+telefone:document.getElementById('cTelefone').value,
+endereco:document.getElementById('cEndereco').value
+});
+salvar(clientes,'sp_clientes');
+['cNome','cTelefone','cEndereco'].forEach(id=>document.getElementById(id).value='');
+atualizar();
+alert('Cliente cadastrado!');
+}
+function salvarProjeto(){
+let nome=document.getElementById('pNome').value.trim();
+if(!nome)return alert('Informe o nome do projeto.');
+projetos.push({
+id:Date.now(),
+nome,
+cliente:document.getElementById('pCliente').value,
+tipo:document.getElementById('pTipo').value,
+descricao:document.getElementById('pDescricao').value,
+data:new Date().toLocaleDateString('pt-BR')
+});
+salvar(projetos,'sp_projetos');
+['pNome','pDescricao'].forEach(id=>document.getElementById(id).value='');
+atualizar();
+alert('Projeto cadastrado!');
+}
+function atualizar(){
+document.getElementById('totalClientes').textContent=clientes.length;
+document.getElementById('totalProjetos').textContent=projetos.length;
+document.getElementById('listaClientes').innerHTML=clientes.length?clientes.map(c=>`
+<div class="item"><b>${esc(c.nome)}</b><br><span class="small">${esc(c.telefone)} • ${esc(c.endereco)}</span></div>`).join(''):'Nenhum cliente cadastrado.';
+document.getElementById('pCliente').innerHTML='<option value="">Selecione um cliente</option>'+clientes.map(c=>`<option>${esc(c.nome)}</option>`).join('');
+document.getElementById('listaProjetos').innerHTML=projetos.length?projetos.map(p=>`
+<div class="item"><b>${esc(p.nome)}</b><br><span class="small">${esc(p.cliente)} • ${esc(p.tipo)} • ${esc(p.data)}</span><p>${esc(p.descricao)}</p></div>`).join(''):'Nenhum projeto cadastrado.';
+document.getElementById('recentes').innerHTML=projetos.length?projetos.slice(-3).reverse().map(p=>`<div class="item">${esc(p.nome)} <span class="small">${esc(p.data)}</span></div>`).join(''):'Nenhum projeto cadastrado.';
+document.getElementById('listaOrcamentos').innerHTML=orcamentos.length?orcamentos.map(o=>`<div class="item"><b>${esc(o.descricao)}</b><br>R$ ${o.total.toFixed(2).replace('.',',')}</div>`).join(''):'Nenhum orçamento.';
+}
+function esc(v){
+return String(v||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function calcularArea(){
+let c=Number(document.getElementById('comprimento').value);
+let l=Number(document.getElementById('largura').value);
+let perda=Number(document.getElementById('perda').value)||0;
+if(c<=0||l<=0)return alert('Informe medidas válidas.');
+let area=c*l;
+let total=area*(1+perda/100);
+document.getElementById('resultadoArea').innerHTML=`
+<div class="card"><h3>Resultado</h3>
+<p>Área: <b>${area.toFixed(2)} m²</b></p>
+<p>Com perdas: <b>${total.toFixed(2)} m²</b></p></div>`;
+}
+function salvarOrcamento(){
+let descricao=document.getElementById('oDescricao').value.trim();
+let material=Number(document.getElementById('oMaterial').value)||0;
+let mao=Number(document.getElementById('oMaoObra').value)||0;
+let outros=Number(document.getElementById('oOutros').value)||0;
+if(!descricao)return alert('Informe o serviço.');
+let total=material+mao+outros;
+orcamentos.push({descricao,material,mao,outros,total});
+salvar(orcamentos,'sp_orcamentos');
+document.getElementById('resultadoOrcamento').innerHTML=`<h3>Total: R$ ${total.toFixed(2).replace('.',',')}</h3>`;
+atualizar();
+}
+const plantas=[
+['Clúsia','Arbusto ornamental, muito usado em cercas vivas.'],
+['Moreia','Planta ornamental para bordaduras e canteiros.'],
+['Ixora','Arbusto florífero para jardins ensolarados.'],
+['Palmeira','Espécies variadas para composição paisagística.'],
+['Agave','Planta escultural para jardins modernos.'],
+['Buxinho','Arbusto para topiaria e bordaduras.'],
+['Grama esmeralda','Forração para jardins e áreas externas.'],
+['Liríope','Forração ornamental para canteiros.'],
+['Bromélia','Planta tropical ornamental.'],
+['Bougainvillea','Trepadeira ornamental conhecida como primavera.']
+];
+function mostrarPlantas(){
+let busca=(document.getElementById('buscaPlanta').value||'').toLowerCase();
+document.getElementById('listaPlantas').innerHTML=plantas.filter(p=>p[0].toLowerCase().includes(busca)).map(p=>`<div class="item"><b>${p[0]}</b><p class="small">${p[1]}</p></div>`).join('');
+}
+if(sessionStorage.getItem('sp_login')==='sim')abrirApp();
+mostrarPlantas();
+</script>
+</body>
+</html>
