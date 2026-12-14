@@ -1,9 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#173d2b">
 <title>STILLUS Projetos</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -39,13 +38,23 @@ nav button{white-space:nowrap}
 .empty{text-align:center;color:#879187;padding:18px}
 .result{background:#eaf3eb;padding:14px;border-radius:10px;margin-top:12px}
 .full{width:100%}
-.preview-img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;margin-top:10px;background:#f2f5f1}
-.ai-status{padding:12px;border-radius:10px;background:#eaf3eb;color:#286541;margin-top:12px;font-size:13px}
-.ai-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 footer{text-align:center;padding:25px;font-size:12px;color:#849084}
+#plantaEditor{touch-action:pan-y}
+#plantaCanvas{display:block;width:100%;height:auto;border:1px solid #d5dfd5;border-radius:12px;background:#dcebd9;touch-action:none}
+.editor-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:10px 0}
+.editor-tools button{padding:11px 5px;font-size:12px}
+.plant-palette{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plant-choice{background:#f0f5ef;color:#254c32;border:1px solid #dce8dc;padding:10px 4px;border-radius:10px;min-height:75px}
+.plant-choice span{display:block;font-size:26px;margin-bottom:4px}
+.plant-choice small{font-size:11px}
+.editor-note{font-size:12px;color:#667668;line-height:1.5}
+.editor-status{font-size:12px;color:#286541;margin-top:8px;min-height:16px}
+.editor-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.editor-row input{margin-bottom:8px}
 @media(max-width:480px){
 .grid{grid-template-columns:1fr 1fr}
 main{padding:10px}
+.editor-tools{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 </style>
 </head>
@@ -55,7 +64,7 @@ main{padding:10px}
 <div class="card">
 <h1>STILLUS</h1>
 <p>PROJETOS</p>
-<p class="small">Jardinagem • Paisagismo • Projetos 3D</p>
+<p class="small">Jardinagem • Paisagismo • Projetos</p>
 <h2 id="loginTitle">Acesso administrativo</h2>
 <div id="loginForm">
 <label>E-mail</label>
@@ -74,7 +83,6 @@ main{padding:10px}
 <h1>STILLUS</h1>
 <p>PROJETOS | JARDINAGEM E PAISAGISMO</p>
 </header>
-
 <main>
 <nav>
 <button onclick="tela('inicio')">Início</button>
@@ -83,7 +91,7 @@ main{padding:10px}
 <button onclick="tela('plantas')">Plantas</button>
 <button onclick="tela('medidas')">Medidas</button>
 <button onclick="tela('orcamentos')">Orçamentos</button>
-<button onclick="tela('visual')">Foto e 3D</button>
+<button onclick="tela('plantaEditor')">Planta Baixa</button>
 </nav>
 
 <section id="inicio">
@@ -102,6 +110,7 @@ main{padding:10px}
 <button onclick="tela('projetos')">+ Projeto</button>
 <button onclick="tela('medidas')">Calcular área</button>
 <button onclick="tela('orcamentos')">Orçamento</button>
+<button onclick="tela('plantaEditor')">Desenhar jardim</button>
 </div>
 </div>
 <div class="card">
@@ -114,78 +123,43 @@ main{padding:10px}
 <div class="card">
 <h2 id="tituloCliente">Novo cliente</h2>
 <input type="hidden" id="cId">
-<label>Nome completo</label>
-<input id="cNome" placeholder="Nome do cliente">
-<label>Telefone</label>
-<input id="cTelefone" placeholder="WhatsApp">
-<label>Endereço</label>
-<input id="cEndereco" placeholder="Endereço do serviço">
-<label>Observações</label>
-<textarea id="cObs" rows="3"></textarea>
+<label>Nome completo</label><input id="cNome" placeholder="Nome do cliente">
+<label>Telefone</label><input id="cTelefone" placeholder="WhatsApp">
+<label>Endereço</label><input id="cEndereco" placeholder="Endereço do serviço">
+<label>Observações</label><textarea id="cObs" rows="3"></textarea>
 <button onclick="salvarCliente()">SALVAR CLIENTE</button>
 <button class="secondary" onclick="limparCliente()">CANCELAR EDIÇÃO</button>
 </div>
-<div class="card">
-<h2>Meus clientes</h2>
-<div id="listaClientes" class="empty">Carregando...</div>
-</div>
+<div class="card"><h2>Meus clientes</h2><div id="listaClientes" class="empty">Carregando...</div></div>
 </section>
 
 <section id="projetos" class="hidden">
 <div class="card">
 <h2 id="tituloProjeto">Novo projeto</h2>
 <input type="hidden" id="pId">
-<label>Nome do projeto</label>
-<input id="pNome" placeholder="Ex: Jardim residencial">
-<label>Cliente</label>
-<select id="pCliente"><option value="">Selecione</option></select>
+<label>Nome do projeto</label><input id="pNome" placeholder="Ex: Jardim residencial">
+<label>Cliente</label><select id="pCliente"><option value="">Selecione</option></select>
 <label>Tipo</label>
-<select id="pTipo">
-<option>Jardinagem</option>
-<option>Paisagismo</option>
-<option>Plantio de grama</option>
-<option>Canteiros</option>
-<option>Projeto completo</option>
-</select>
-<label>Descrição</label>
-<textarea id="pDescricao" rows="4" placeholder="Descreva o projeto"></textarea>
+<select id="pTipo"><option>Jardinagem</option><option>Paisagismo</option><option>Plantio de grama</option><option>Canteiros</option><option>Projeto completo</option></select>
+<label>Descrição</label><textarea id="pDescricao" rows="4" placeholder="Descreva o projeto"></textarea>
 <label>Status</label>
-<select id="pStatus">
-<option>Em elaboração</option>
-<option>Aguardando aprovação</option>
-<option>Aprovado</option>
-<option>Em execução</option>
-<option>Concluído</option>
-</select>
+<select id="pStatus"><option>Em elaboração</option><option>Aguardando aprovação</option><option>Aprovado</option><option>Em execução</option><option>Concluído</option></select>
 <button onclick="salvarProjeto()">SALVAR PROJETO</button>
 <button class="secondary" onclick="limparProjeto()">CANCELAR EDIÇÃO</button>
 </div>
-<div class="card">
-<h2>Meus projetos</h2>
-<div id="listaProjetos" class="empty">Carregando...</div>
-</div>
+<div class="card"><h2>Meus projetos</h2><div id="listaProjetos" class="empty">Carregando...</div></div>
 </section>
 
 <section id="plantas" class="hidden">
-<div class="card">
-<h2>Biblioteca de plantas</h2>
-<input id="buscaPlanta" placeholder="Pesquisar planta..." oninput="mostrarPlantas()">
-<div id="listaPlantas"></div>
-</div>
+<div class="card"><h2>Biblioteca de plantas</h2><input id="buscaPlanta" placeholder="Pesquisar planta..." oninput="mostrarPlantas()"><div id="listaPlantas"></div></div>
 <div class="card">
 <h2>Adicionar planta à minha biblioteca</h2>
-<label>Nome da planta</label>
-<input id="novaPlanta" placeholder="Ex: Palmeira imperial">
-<label>Nome científico</label>
-<input id="nomeCientifico" placeholder="Nome científico">
-<label>Descrição</label>
-<textarea id="descricaoPlanta"></textarea>
-<label>Necessidade de sol</label>
-<select id="solPlanta"><option>Sol pleno</option><option>Meia-sombra</option><option>Sombra</option></select>
-<label>Água</label>
-<select id="aguaPlanta"><option>Baixa</option><option>Moderada</option><option>Alta</option></select>
-<label>Porte</label>
-<select id="portePlanta"><option>Pequeno</option><option>Médio</option><option>Grande</option></select>
+<label>Nome da planta</label><input id="novaPlanta" placeholder="Ex: Palmeira imperial">
+<label>Nome científico</label><input id="nomeCientifico" placeholder="Nome científico">
+<label>Descrição</label><textarea id="descricaoPlanta"></textarea>
+<label>Necessidade de sol</label><select id="solPlanta"><option>Sol pleno</option><option>Meia-sombra</option><option>Sombra</option></select>
+<label>Água</label><select id="aguaPlanta"><option>Baixa</option><option>Moderada</option><option>Alta</option></select>
+<label>Porte</label><select id="portePlanta"><option>Pequeno</option><option>Médio</option><option>Grande</option></select>
 <button onclick="salvarPlanta()">ADICIONAR PLANTA</button>
 </div>
 </section>
@@ -193,85 +167,78 @@ main{padding:10px}
 <section id="medidas" class="hidden">
 <div class="card">
 <h2>Calculadora de áreas</h2>
-<label>Comprimento (metros)</label>
-<input id="comprimento" type="number" step="0.01" placeholder="Ex: 20">
-<label>Largura (metros)</label>
-<input id="largura" type="number" step="0.01" placeholder="Ex: 5">
-<label>Margem de perda (%)</label>
-<input id="perda" type="number" value="10">
-<button onclick="calcularArea()">CALCULAR</button>
-<div id="resultadoArea"></div>
+<label>Comprimento (metros)</label><input id="comprimento" type="number" step="0.01" placeholder="Ex: 20">
+<label>Largura (metros)</label><input id="largura" type="number" step="0.01" placeholder="Ex: 5">
+<label>Margem de perda (%)</label><input id="perda" type="number" value="10">
+<button onclick="calcularArea()">CALCULAR</button><div id="resultadoArea"></div>
 </div>
 <div class="card">
 <h2>Calculadora de pedras</h2>
-<label>Área (m²)</label>
-<input id="areaPedra" type="number" step="0.01">
-<label>Espessura da camada (cm)</label>
-<input id="espessura" type="number" value="5">
-<label>Densidade aproximada (kg/m³)</label>
-<input id="densidade" type="number" value="1500">
-<button onclick="calcularPedra()">CALCULAR QUANTIDADE</button>
-<div id="resultadoPedra"></div>
+<label>Área (m²)</label><input id="areaPedra" type="number" step="0.01">
+<label>Espessura da camada (cm)</label><input id="espessura" type="number" value="5">
+<label>Densidade aproximada (kg/m³)</label><input id="densidade" type="number" value="1500">
+<button onclick="calcularPedra()">CALCULAR QUANTIDADE</button><div id="resultadoPedra"></div>
 </div>
+  </div>
 </section>
 
 <section id="orcamentos" class="hidden">
 <div class="card">
 <h2>Novo orçamento</h2>
-<label>Projeto</label>
-<select id="oProjeto"><option value="">Sem projeto vinculado</option></select>
-<label>Descrição</label>
-<input id="oDescricao" placeholder="Ex: Plantio de grama">
-<label>Materiais (R$)</label>
-<input type="number" id="oMaterial" step="0.01" value="0">
-<label>Mão de obra (R$)</label>
-<input type="number" id="oMaoObra" step="0.01" value="0">
-<label>Outros custos (R$)</label>
-<input type="number" id="oOutros" step="0.01" value="0">
-<label>Lucro desejado (R$)</label>
-<input type="number" id="oLucro" step="0.01" value="0">
-<button onclick="salvarOrcamento()">CALCULAR E SALVAR</button>
-<div id="resultadoOrcamento"></div>
+<label>Projeto</label><select id="oProjeto"><option value="">Sem projeto vinculado</option></select>
+<label>Descrição</label><input id="oDescricao" placeholder="Ex: Plantio de grama">
+<label>Materiais (R$)</label><input type="number" id="oMaterial" step="0.01" value="0">
+<label>Mão de obra (R$)</label><input type="number" id="oMaoObra" step="0.01" value="0">
+<label>Outros custos (R$)</label><input type="number" id="oOutros" step="0.01" value="0">
+<label>Lucro desejado (R$)</label><input type="number" id="oLucro" step="0.01" value="0">
+<button onclick="salvarOrcamento()">CALCULAR E SALVAR</button><div id="resultadoOrcamento"></div>
+</div>
+<div class="card"><h2>Orçamentos salvos</h2><div id="listaOrcamentos" class="empty">Carregando...</div></div>
+</section>
+
+<section id="plantaEditor" class="hidden">
+<div class="card">
+<h2>Editor de paisagismo • Planta baixa</h2>
+<p class="editor-note">Monte o jardim visto de cima. Defina as medidas e toque em um elemento da biblioteca para adicioná-lo. Depois arraste os elementos pelo terreno.</p>
+<div class="editor-row">
+<div><label>Comprimento do terreno (m)</label><input id="terrenoLargura" type="number" min="1" max="100" step="0.5" value="20"></div>
+<div><label>Largura do terreno (m)</label><input id="terrenoAltura" type="number" min="1" max="100" step="0.5" value="12"></div>
+</div>
+<button class="secondary full" onclick="aplicarMedidasTerreno()">ATUALIZAR MEDIDAS DO TERRENO</button>
+<div style="margin-top:12px">
+<canvas id="plantaCanvas" width="900" height="600" aria-label="Área de desenho da planta baixa"></canvas>
+</div>
+<div class="editor-status" id="editorStatus" aria-live="polite">Toque em um item da biblioteca para adicioná-lo ao terreno.</div>
+<div class="editor-tools">
+<button onclick="alterarTamanho(-0.2)" class="secondary">− Diminuir</button>
+<button onclick="alterarTamanho(0.2)" class="secondary">+ Aumentar</button>
+<button onclick="girarElemento()" class="secondary">Girar ↻</button>
+<button onclick="duplicarElemento()" class="secondary">Duplicar</button>
+<button onclick="trazerFrente()" class="secondary">Trazer à frente</button>
+<button onclick="removerElemento()" class="danger">Excluir</button>
+</div>
+<div class="actions">
+<button onclick="salvarPlantaBaixa()">SALVAR DESENHO</button>
+<button class="secondary" onclick="carregarPlantaBaixa()">ABRIR SALVO</button>
+<button class="secondary" onclick="exportarPlanta()">EXPORTAR PNG</button>
+<button class="danger" onclick="limparPlantaBaixa()">LIMPAR TERRENO</button>
+</div>
 </div>
 <div class="card">
-<h2>Orçamentos salvos</h2>
-<div id="listaOrcamentos" class="empty">Carregando...</div>
+<h2>Biblioteca para inserir no terreno</h2>
+<p class="editor-note">Toque no elemento desejado. Ele aparecerá no centro do terreno. Arraste-o para a posição correta.</p>
+<div class="plant-palette" id="bibliotecaEditor"></div>
+</div>
+<div class="card">
+<h2>Elemento selecionado</h2>
+<div id="dadosElemento" class="small">Nenhum elemento selecionado.</div>
+<p class="editor-note">Dica: toque em um elemento no desenho para selecioná-lo. Use os botões para ajustar o tamanho e a rotação.</p>
 </div>
 </section>
 
-<section id="visual" class="hidden">
-<div class="card">
-<h2>Projeto de paisagismo com IA</h2>
-<p class="small">Envie uma foto real do jardim ou quintal e descreva como deseja transformar o espaço. A IA vai criar uma proposta visual usando a fotografia como referência.</p>
-<label>Fotografia do local</label>
-<input type="file" id="fotoOriginal" accept="image/*">
-<div id="previewFoto"></div>
-<label>Como deseja o paisagismo?</label>
-<textarea id="descricaoIA" rows="4" placeholder="Ex: jardim moderno, grama esmeralda, canteiros com clúsias, pedras brancas, iluminação aconchegante e caminho de placas..."></textarea>
-<button id="btnGerarIA" class="full" onclick="gerarPaisagismo()">GERAR PROJETO COM IA</button>
-<div id="statusIA" aria-live="polite"></div>
-<div id="resultadoIA" class="hidden">
-<h3>Projeto gerado</h3>
-<img id="imagemGerada" class="preview-img" alt="Projeto de paisagismo gerado por inteligência artificial">
-<div class="ai-actions">
-<button class="secondary" onclick="baixarProjetoIA()">BAIXAR IMAGEM</button>
-<button class="secondary" onclick="gerarPaisagismo()">GERAR OUTRA VERSÃO</button>
-</div>
-</div>
-<p class="small">Dica: quanto mais detalhes você informar sobre plantas, pedras, gramado, caminhos e estilo, melhor será a orientação visual.</p>
-</div>
-<div class="card">
-<h2>Editor de jardinagem 3D</h2>
-<p>Área reservada para o editor tridimensional STILLUS.</p>
-<p class="small">A próxima etapa será implementar o ambiente 3D interativo com grama, plantas, pedras, caminhos e pergolados.</p>
-</div>
-</section>
 
-<footer>
-STILLUS PROJETOS © 2026
-<br>Jardinagem e paisagismo
-<br><button class="secondary" onclick="sair()" style="margin-top:12px">SAIR DA CONTA</button>
-</footer>
+
+<footer>STILLUS PROJETOS © 2026<br>Jardinagem e paisagismo<br><button class="secondary" onclick="sair()" style="margin-top:12px">SAIR DA CONTA</button></footer>
 </main>
 </div>
 
@@ -279,426 +246,284 @@ STILLUS PROJETOS © 2026
 const SUPABASE_URL='https://vewcoghvxqqshvrlgelt.supabase.co';
 const SUPABASE_KEY='sb_publishable_LvxIuAIXBG0jRM3g4wtKyg_EQbQ9vPs';
 const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-
-let clientes=[],projetos=[],plantas=[],orcamentos=[];
-let usuario=null;
+let clientes=[],projetos=[],plantas=[],orcamentos=[],usuario=null;
 
 function msg(t){document.getElementById('loginMsg').textContent=t}
 function erro(e){alert(e.message||'Ocorreu um erro. Tente novamente.')}
-
 async function entrar(){
-let email=document.getElementById('email').value.trim();
-let password=document.getElementById('password').value;
+let email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
 if(!email||!password)return msg('Informe seu e-mail e senha.');
 msg('Entrando...');
 const {data,error}=await db.auth.signInWithPassword({email,password});
 if(error)return msg(error.message);
-usuario=data.user;
-await abrirApp();
+usuario=data.user;await abrirApp();
 }
-
 async function criarConta(){
-let email=document.getElementById('email').value.trim();
-let password=document.getElementById('password').value;
+let email=document.getElementById('email').value.trim(),password=document.getElementById('password').value;
 if(!email||!password)return msg('Informe seu e-mail e crie uma senha.');
 if(password.length<8)return msg('Use uma senha com pelo menos 8 caracteres.');
 msg('Criando conta...');
 const {data,error}=await db.auth.signUp({email,password});
 if(error)return msg(error.message);
-if(data.session){
-usuario=data.user;
-await abrirApp();
-}else{
-msg('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');
+if(data.session){usuario=data.user;await abrirApp();}
+else msg('Conta criada! Confira seu e-mail para confirmar o cadastro e depois entre.');
 }
-}
-
 async function abrirApp(){
 document.getElementById('login').classList.add('hidden');
 document.getElementById('app').classList.remove('hidden');
 await atualizar();
+desenharPlanta();
 }
-
-async function sair(){
-await db.auth.signOut();
-location.reload();
-}
-
+async function sair(){await db.auth.signOut();location.reload();}
 function tela(id){
 document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
 document.getElementById(id).classList.remove('hidden');
 if(id==='projetos'||id==='orcamentos')atualizarSelects();
+if(id==='plantaEditor'){desenharPlanta();montarBibliotecaEditor();}
 }
-
 async function carregar(tabela){
 const {data,error}=await db.from(tabela).select('*').order('created_at',{ascending:false});
-if(error)throw error;
-return data||[];
+if(error)throw error;return data||[];
 }
-
 async function atualizar(){
 try{
-[clientes,projetos,plantas,orcamentos]=await Promise.all([
-carregar('clientes'),carregar('projetos'),carregar('plantas'),carregar('orcamentos')
-]);
+[clientes,projetos,plantas,orcamentos]=await Promise.all([carregar('clientes'),carregar('projetos'),carregar('plantas'),carregar('orcamentos')]);
 document.getElementById('totalClientes').textContent=clientes.length;
 document.getElementById('totalProjetos').textContent=projetos.length;
-
-document.getElementById('listaClientes').innerHTML=clientes.length?clientes.map(c=>`
-<div class="item"><b>${esc(c.nome)}</b>
-<div class="small">${esc(c.telefone)} • ${esc(c.endereco)}</div>
-<div class="actions">
-<button onclick="editarCliente('${c.id}')">EDITAR</button>
-<button class="danger" onclick="excluir('clientes','${c.id}')">EXCLUIR</button>
-</div></div>`).join(''):'<div class="empty">Nenhum cliente cadastrado.</div>';
-
-document.getElementById('listaProjetos').innerHTML=projetos.length?projetos.map(p=>`
-<div class="item"><b>${esc(p.nome)}</b>
-<div class="small">${esc(nomeCliente(p.cliente_id))} • ${esc(p.tipo)} • ${esc(p.status)}</div>
-<p>${esc(p.descricao)}</p>
-<div class="actions">
-<button onclick="editarProjeto('${p.id}')">EDITAR</button>
-<button class="danger" onclick="excluir('projetos','${p.id}')">EXCLUIR</button>
-</div></div>`).join(''):'<div class="empty">Nenhum projeto cadastrado.</div>';
-
+document.getElementById('listaClientes').innerHTML=clientes.length?clientes.map(c=>`<div class="item"><b>${esc(c.nome)}</b><div class="small">${esc(c.telefone)} • ${esc(c.endereco)}</div><div class="actions"><button onclick="editarCliente('${c.id}')">EDITAR</button><button class="danger" onclick="excluir('clientes','${c.id}')">EXCLUIR</button></div></div>`).join(''):'<div class="empty">Nenhum cliente cadastrado.</div>';
+document.getElementById('listaProjetos').innerHTML=projetos.length?projetos.map(p=>`<div class="item"><b>${esc(p.nome)}</b><div class="small">${esc(nomeCliente(p.cliente_id))} • ${esc(p.tipo)} • ${esc(p.status)}</div><p>${esc(p.descricao)}</p><div class="actions"><button onclick="editarProjeto('${p.id}')">EDITAR</button><button class="danger" onclick="excluir('projetos','${p.id}')">EXCLUIR</button></div></div>`).join(''):'<div class="empty">Nenhum projeto cadastrado.</div>';
 document.getElementById('recentes').innerHTML=projetos.slice(0,4).map(p=>`<div class="item">${esc(p.nome)} <span class="small">${esc(p.status)}</span></div>`).join('')||'Nenhum projeto cadastrado.';
-
-document.getElementById('listaOrcamentos').innerHTML=orcamentos.map(o=>`
-<div class="item"><b>${esc(o.descricao)}</b>
-<div>Total: <b>${dinheiro(o.valor_total)}</b></div>
-<div class="small">Materiais ${dinheiro(o.valor_material)} • Mão de obra ${dinheiro(o.valor_mao_obra)}</div>
-<div class="actions"><button onclick="pdfOrcamento('${o.id}')">GERAR PDF</button>
-<button class="danger" onclick="excluir('orcamentos','${o.id}')">EXCLUIR</button></div></div>`).join('')||'Nenhum orçamento cadastrado.';
-
-mostrarPlantas();
-atualizarSelects();
+document.getElementById('listaOrcamentos').innerHTML=orcamentos.map(o=>`<div class="item"><b>${esc(o.descricao)}</b><div>Total: <b>${dinheiro(o.valor_total)}</b></div><div class="small">Materiais ${dinheiro(o.valor_material)} • Mão de obra ${dinheiro(o.valor_mao_obra)}</div><div class="actions"><button onclick="pdfOrcamento('${o.id}')">GERAR PDF</button><button class="danger" onclick="excluir('orcamentos','${o.id}')">EXCLUIR</button></div></div>`).join('')||'Nenhum orçamento cadastrado.';
+mostrarPlantas();atualizarSelects();
 }catch(e){erro(e)}
 }
-
-function nomeCliente(id){
-return clientes.find(c=>c.id===id)?.nome||'Sem cliente vinculado';
-}
-
+function nomeCliente(id){return clientes.find(c=>c.id===id)?.nome||'Sem cliente vinculado';}
 function atualizarSelects(){
 document.getElementById('pCliente').innerHTML='<option value="">Selecione um cliente</option>'+clientes.map(c=>`<option value="${c.id}">${esc(c.nome)}</option>`).join('');
 document.getElementById('oProjeto').innerHTML='<option value="">Sem projeto vinculado</option>'+projetos.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('');
 }
-
 async function salvarCliente(){
-let id=document.getElementById('cId').value;
-let nome=document.getElementById('cNome').value.trim();
+let id=document.getElementById('cId').value,nome=document.getElementById('cNome').value.trim();
 if(!nome)return alert('Informe o nome.');
-let registro={
-nome,
-telefone:document.getElementById('cTelefone').value,
-endereco:document.getElementById('cEndereco').value,
-observacoes:document.getElementById('cObs').value
-};
+let registro={nome,telefone:document.getElementById('cTelefone').value,endereco:document.getElementById('cEndereco').value,observacoes:document.getElementById('cObs').value};
 let q=id?db.from('clientes').update(registro).eq('id',id):db.from('clientes').insert(registro);
-let {error}=await q;
-if(error)return erro(error);
-limparCliente();
-await atualizar();
-alert('Cliente salvo com sucesso!');
+let {error}=await q;if(error)return erro(error);limparCliente();await atualizar();alert('Cliente salvo com sucesso!');
 }
-
 function editarCliente(id){
-let c=clientes.find(x=>x.id===id);
-if(!c)return;
-document.getElementById('cId').value=c.id;
-document.getElementById('cNome').value=c.nome;
-document.getElementById('cTelefone').value=c.telefone||'';
-document.getElementById('cEndereco').value=c.endereco||'';
-document.getElementById('cObs').value=c.observacoes||'';
-document.getElementById('tituloCliente').textContent='Editar cliente';
-tela('clientes');
+let c=clientes.find(x=>x.id===id);if(!c)return;
+document.getElementById('cId').value=c.id;document.getElementById('cNome').value=c.nome;document.getElementById('cTelefone').value=c.telefone||'';document.getElementById('cEndereco').value=c.endereco||'';document.getElementById('cObs').value=c.observacoes||'';document.getElementById('tituloCliente').textContent='Editar cliente';tela('clientes');
 }
-
-function limparCliente(){
-['cId','cNome','cTelefone','cEndereco','cObs'].forEach(id=>document.getElementById(id).value='');
-document.getElementById('tituloCliente').textContent='Novo cliente';
-}
-
+function limparCliente(){['cId','cNome','cTelefone','cEndereco','cObs'].forEach(id=>document.getElementById(id).value='');document.getElementById('tituloCliente').textContent='Novo cliente';}
 async function salvarProjeto(){
-let id=document.getElementById('pId').value;
-let nome=document.getElementById('pNome').value.trim();
-if(!nome)return alert('Informe o nome do projeto.');
-let registro={
-nome,
-cliente_id:document.getElementById('pCliente').value||null,
-tipo:document.getElementById('pTipo').value,
-descricao:document.getElementById('pDescricao').value,
-status:document.getElementById('pStatus').value
-};
+let id=document.getElementById('pId').value,nome=document.getElementById('pNome').value.trim();if(!nome)return alert('Informe o nome do projeto.');
+let registro={nome,cliente_id:document.getElementById('pCliente').value||null,tipo:document.getElementById('pTipo').value,descricao:document.getElementById('pDescricao').value,status:document.getElementById('pStatus').value};
 let q=id?db.from('projetos').update(registro).eq('id',id):db.from('projetos').insert(registro);
-let {error}=await q;
-if(error)return erro(error);
-limparProjeto();
-await atualizar();
-alert('Projeto salvo!');
+let {error}=await q;if(error)return erro(error);limparProjeto();await atualizar();alert('Projeto salvo!');
 }
-
 function editarProjeto(id){
-let p=projetos.find(x=>x.id===id);
-if(!p)return;
-document.getElementById('pId').value=p.id;
-document.getElementById('pNome').value=p.nome;
-document.getElementById('pCliente').value=p.cliente_id||'';
-document.getElementById('pTipo').value=p.tipo||'Jardinagem';
-document.getElementById('pDescricao').value=p.descricao||'';
-document.getElementById('pStatus').value=p.status||'Em elaboração';
-document.getElementById('tituloProjeto').textContent='Editar projeto';
-tela('projetos');
+let p=projetos.find(x=>x.id===id);if(!p)return;
+document.getElementById('pId').value=p.id;document.getElementById('pNome').value=p.nome;document.getElementById('pCliente').value=p.cliente_id||'';document.getElementById('pTipo').value=p.tipo||'Jardinagem';document.getElementById('pDescricao').value=p.descricao||'';document.getElementById('pStatus').value=p.status||'Em elaboração';document.getElementById('tituloProjeto').textContent='Editar projeto';tela('projetos');
 }
-
-function limparProjeto(){
-['pId','pNome','pDescricao'].forEach(id=>document.getElementById(id).value='');
-document.getElementById('pCliente').value='';
-document.getElementById('pStatus').value='Em elaboração';
-document.getElementById('tituloProjeto').textContent='Novo projeto';
-}
-
+function limparProjeto(){['pId','pNome','pDescricao'].forEach(id=>document.getElementById(id).value='');document.getElementById('pCliente').value='';document.getElementById('pStatus').value='Em elaboração';document.getElementById('tituloProjeto').textContent='Novo projeto';}
 async function excluir(tabela,id){
 if(!confirm('Tem certeza que deseja excluir este registro?'))return;
-const {error}=await db.from(tabela).delete().eq('id',id);
-if(error)return erro(error);
-await atualizar();
+const {error}=await db.from(tabela).delete().eq('id',id);if(error)return erro(error);await atualizar();
 }
-
 async function salvarPlanta(){
-let nome=document.getElementById('novaPlanta').value.trim();
-if(!nome)return alert('Informe o nome.');
-const registro={
-nome,
-nome_cientifico:document.getElementById('nomeCientifico').value,
-descricao:document.getElementById('descricaoPlanta').value,
-sol:document.getElementById('solPlanta').value,
-agua:document.getElementById('aguaPlanta').value,
-porte:document.getElementById('portePlanta').value
-};
-const {error}=await db.from('plantas').insert(registro);
-if(error)return erro(error);
-['novaPlanta','nomeCientifico','descricaoPlanta'].forEach(id=>document.getElementById(id).value='');
-await atualizar();
-alert('Planta adicionada!');
+let nome=document.getElementById('novaPlanta').value.trim();if(!nome)return alert('Informe o nome.');
+const registro={nome,nome_cientifico:document.getElementById('nomeCientifico').value,descricao:document.getElementById('descricaoPlanta').value,sol:document.getElementById('solPlanta').value,agua:document.getElementById('aguaPlanta').value,porte:document.getElementById('portePlanta').value};
+const {error}=await db.from('plantas').insert(registro);if(error)return erro(error);
+['novaPlanta','nomeCientifico','descricaoPlanta'].forEach(id=>document.getElementById(id).value='');await atualizar();alert('Planta adicionada!');
 }
-
 function mostrarPlantas(){
 let busca=(document.getElementById('buscaPlanta')?.value||'').toLowerCase();
-let padrao=[
-['Clúsia','Arbusto ornamental para cercas vivas.'],
-['Moreia','Planta ornamental para bordaduras.'],
-['Ixora','Arbusto florífero para jardins ensolarados.'],
-['Agave','Planta escultural para jardins modernos.'],
-['Buxinho','Arbusto para topiaria.'],
-['Grama esmeralda','Forração para jardins.'],
-['Liríope','Forração ornamental.'],
-['Bromélia','Planta tropical ornamental.'],
-['Primavera','Trepadeira ornamental.'],
-['Palmeira','Espécies para composição paisagística.']
-];
+let padrao=[['Clúsia','Arbusto ornamental para cercas vivas.'],['Moreia','Planta ornamental para bordaduras.'],['Ixora','Arbusto florífero para jardins ensolarados.'],['Agave','Planta escultural para jardins modernos.'],['Buxinho','Arbusto para topiaria.'],['Grama esmeralda','Forração para jardins.'],['Liríope','Forração ornamental.'],['Bromélia','Planta tropical ornamental.'],['Primavera','Trepadeira ornamental.'],['Palmeira','Espécies para composição paisagística.']];
 let lista=[...padrao.map(p=>({nome:p[0],descricao:p[1],origem:'Catálogo inicial'})),...plantas.map(p=>({...p,origem:'Minha biblioteca'}))];
-document.getElementById('listaPlantas').innerHTML=lista.filter(p=>p.nome.toLowerCase().includes(busca)).map(p=>`
-<div class="item"><b>${esc(p.nome)}</b>
-<p class="small">${esc(p.descricao)} • ${esc(p.origem)}</p>
-${p.sol?`<span class="small">Sol: ${esc(p.sol)} • Água: ${esc(p.agua)} • Porte: ${esc(p.porte)}</span>`:''}
-</div>`).join('')||'Nenhuma planta encontrada.';
+document.getElementById('listaPlantas').innerHTML=lista.filter(p=>p.nome.toLowerCase().includes(busca)).map(p=>`<div class="item"><b>${esc(p.nome)}</b><p class="small">${esc(p.descricao)} • ${esc(p.origem)}</p>${p.sol?`<span class="small">Sol: ${esc(p.sol)} • Água: ${esc(p.agua)} • Porte: ${esc(p.porte)}</span>`:''}</div>`).join('')||'Nenhuma planta encontrada.';
 }
-
 function calcularArea(){
-let c=Number(document.getElementById('comprimento').value);
-let l=Number(document.getElementById('largura').value);
-let perda=Number(document.getElementById('perda').value)||0;
+let c=Number(document.getElementById('comprimento').value),l=Number(document.getElementById('largura').value),perda=Number(document.getElementById('perda').value)||0;
 if(c<=0||l<=0||perda<0)return alert('Informe medidas válidas.');
 let area=c*l,total=area*(1+perda/100);
 document.getElementById('resultadoArea').innerHTML=`<div class="result"><b>Área: ${area.toFixed(2)} m²</b><br>Com margem de perda: <b>${total.toFixed(2)} m²</b></div>`;
 }
-
 function calcularPedra(){
-let a=Number(document.getElementById('areaPedra').value);
-let e=Number(document.getElementById('espessura').value);
-let d=Number(document.getElementById('densidade').value);
+let a=Number(document.getElementById('areaPedra').value),e=Number(document.getElementById('espessura').value),d=Number(document.getElementById('densidade').value);
 if(a<=0||e<=0||d<=0)return alert('Confira os valores.');
-let kg=a*(e/100)*d;
-document.getElementById('resultadoPedra').innerHTML=`<div class="result">Volume: ${(a*e/100).toFixed(3)} m³<br>Quantidade estimada: <b>${kg.toFixed(1)} kg</b></div>`;
+let kg=a*(e/100)*d;document.getElementById('resultadoPedra').innerHTML=`<div class="result">Volume: ${(a*e/100).toFixed(3)} m³<br>Quantidade estimada: <b>${kg.toFixed(1)} kg</b></div>`;
 }
-
 async function salvarOrcamento(){
-let descricao=document.getElementById('oDescricao').value.trim();
-if(!descricao)return alert('Informe a descrição.');
-let material=Number(document.getElementById('oMaterial').value)||0;
-let mao=Number(document.getElementById('oMaoObra').value)||0;
-let outros=Number(document.getElementById('oOutros').value)||0;
-let lucro=Number(document.getElementById('oLucro').value)||0;
+let descricao=document.getElementById('oDescricao').value.trim();if(!descricao)return alert('Informe a descrição.');
+let material=Number(document.getElementById('oMaterial').value)||0,mao=Number(document.getElementById('oMaoObra').value)||0,outros=Number(document.getElementById('oOutros').value)||0,lucro=Number(document.getElementById('oLucro').value)||0;
 if([material,mao,outros,lucro].some(v=>v<0))return alert('Os valores não podem ser negativos.');
-let registro={
-projeto_id:document.getElementById('oProjeto').value||null,
-descricao,
-valor_material:material,
-valor_mao_obra:mao,
-outros_custos:outros,
-lucro,
-valor_total:material+mao+outros+lucro
-};
-const {error}=await db.from('orcamentos').insert(registro);
-if(error)return erro(error);
-document.getElementById('resultadoOrcamento').innerHTML=`<div class="result">Total: <b>${dinheiro(registro.valor_total)}</b></div>`;
-await atualizar();
+let registro={projeto_id:document.getElementById('oProjeto').value||null,descricao,valor_material:material,valor_mao_obra:mao,outros_custos:outros,lucro,valor_total:material+mao+outros+lucro};
+const {error}=await db.from('orcamentos').insert(registro);if(error)return erro(error);
+document.getElementById('resultadoOrcamento').innerHTML=`<div class="result">Total: <b>${dinheiro(registro.valor_total)}</b></div>`;await atualizar();
 }
-
-function dinheiro(v){
-return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
-}
-
+function dinheiro(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});}
 function pdfOrcamento(id){
-let o=orcamentos.find(x=>x.id===id);
-if(!o)return;
-let w=window.open('','_blank');
-if(!w)return alert('Permita a abertura de janelas para gerar o PDF.');
-w.document.write(`<html><head><title>Orçamento STILLUS</title></head><body style="font-family:Arial;padding:35px;color:#24372b">
-<h1 style="color:#24633e">STILLUS</h1><h2>PROPOSTA DE JARDINAGEM E PAISAGISMO</h2>
-<p><b>Serviço:</b> ${esc(o.descricao)}</p>
-<p>Materiais: ${dinheiro(o.valor_material)}</p>
-<p>Mão de obra: ${dinheiro(o.valor_mao_obra)}</p>
-<p>Outros custos: ${dinheiro(o.outros_custos)}</p>
-<p><b>Valor total: ${dinheiro(o.valor_total)}</b></p>
-<p style="margin-top:50px">STILLUS • Jardinagem e Paisagismo</p>
-<script>window.onload=()=>window.print()<\/script></body></html>`);
-w.document.close();
+let o=orcamentos.find(x=>x.id===id);if(!o)return;
+let w=window.open('','_blank');if(!w)return alert('Permita a abertura de janelas para gerar o PDF.');
+w.document.write(`<html><head><title>Orçamento STILLUS</title></head><body style="font-family:Arial;padding:35px;color:#24372b"><h1 style="color:#24633e">STILLUS</h1><h2>PROPOSTA DE JARDINAGEM E PAISAGISMO</h2><p><b>Serviço:</b> ${esc(o.descricao)}</p><p>Materiais: ${dinheiro(o.valor_material)}</p><p>Mão de obra: ${dinheiro(o.valor_mao_obra)}</p><p>Outros custos: ${dinheiro(o.outros_custos)}</p><p><b>Valor total: ${dinheiro(o.valor_total)}</b></p><p style="margin-top:50px">STILLUS • Jardinagem e Paisagismo</p><script>window.onload=()=>window.print()<\/script></body></html>`);w.document.close();
 }
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 
-function esc(v){
-return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* EDITOR DE PLANTA BAIXA 2D */
+const catalogoEditor=[
+{nome:'Árvore',emoji:'🌳',tipo:'arvore',cor:'#286b3c',tamanho:1.5},
+{nome:'Palmeira',emoji:'🌴',tipo:'palmeira',cor:'#367d48',tamanho:1.5},
+{nome:'Arbusto',emoji:'🌿',tipo:'arbusto',cor:'#4c8c50',tamanho:1},
+{nome:'Flores',emoji:'🌺',tipo:'flores',cor:'#d85a88',tamanho:.7},
+{nome:'Forração',emoji:'🌱',tipo:'forracao',cor:'#8abf69',tamanho:1},
+{nome:'Pedras',emoji:'🪨',tipo:'pedras',cor:'#999999',tamanho:.8},
+{nome:'Caminho',emoji:'🟫',tipo:'caminho',cor:'#b79a75',tamanho:2},
+{nome:'Banco',emoji:'🪑',tipo:'banco',cor:'#916b45',tamanho:1.2},
+{nome:'Piscina',emoji:'🏊',tipo:'piscina',cor:'#65c8e8',tamanho:3},
+{nome:'Pergolado',emoji:'🏡',tipo:'pergolado',cor:'#9b754c',tamanho:2}
+];
+let terreno={largura:20,altura:12},elementos=[],selecionado=null,arrastando=null,canvasPlanta=null,ctxPlanta=null;
+const chavePlanta='stillus_planta_baixa_v1';
+function iniciarEditor(){
+canvasPlanta=document.getElementById('plantaCanvas');if(!canvasPlanta)return;
+ctxPlanta=canvasPlanta.getContext('2d');
+canvasPlanta.addEventListener('pointerdown',inicioArraste);
+canvasPlanta.addEventListener('pointermove',moverArraste);
+canvasPlanta.addEventListener('pointerup',fimArraste);
+canvasPlanta.addEventListener('pointercancel',fimArraste);
+montarBibliotecaEditor();desenharPlanta();
 }
-
-let fotoSelecionada=null;
-let imagemGeradaAtual=null;
-
-document.getElementById('fotoOriginal').addEventListener('change',function(){
-let f=this.files[0];
-fotoSelecionada=f||null;
-document.getElementById('resultadoIA').classList.add('hidden');
-document.getElementById('statusIA').textContent='';
-if(!f){
-document.getElementById('previewFoto').innerHTML='';
-return;
+function montarBibliotecaEditor(){
+const area=document.getElementById('bibliotecaEditor');if(!area)return;
+area.innerHTML=catalogoEditor.map((p,i)=>`<button class="plant-choice" onclick="adicionarElemento(${i})"><span>${p.emoji}</span><small>${p.nome}</small></button>`).join('');
 }
-if(!f.type.startsWith('image/')){
-fotoSelecionada=null;
-this.value='';
-return alert('Selecione uma imagem válida.');
+function aplicarMedidasTerreno(){
+let l=Number(document.getElementById('terrenoLargura').value),a=Number(document.getElementById('terrenoAltura').value);
+if(!Number.isFinite(l)||!Number.isFinite(a)||l<1||a<1||l>100||a>100)return alert('Use medidas entre 1 e 100 metros.');
+terreno={largura:l,altura:a};
+elementos.forEach(e=>{e.x=Math.min(e.x,l);e.y=Math.min(e.y,a);});
+desenharPlanta();statusEditor(`Terreno atualizado: ${l} m × ${a} m.`);
 }
-if(f.size>15*1024*1024){
-fotoSelecionada=null;
-this.value='';
-return alert('A foto deve ter no máximo 15 MB.');
+function geometriaTerreno(){
+const margem=35,escala=Math.min((canvasPlanta.width-margem*2)/terreno.largura,(canvasPlanta.height-margem*2)/terreno.altura);
+let w=terreno.largura*escala,h=terreno.altura*escala;
+return {x:(canvasPlanta.width-w)/2,y:(canvasPlanta.height-h)/2,w,h,escala};
 }
-let url=URL.createObjectURL(f);
-document.getElementById('previewFoto').innerHTML=`<img src="${url}" class="preview-img" alt="Foto original do jardim">`;
-});
-
-async function prepararFotoIA(file){
-return new Promise((resolve,reject)=>{
-const img=new Image();
-const url=URL.createObjectURL(file);
-img.onload=()=>{
-try{
-const max=480;
-const scale=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
-const canvas=document.createElement('canvas');
-canvas.width=Math.max(1,Math.round(img.naturalWidth*scale));
-canvas.height=Math.max(1,Math.round(img.naturalHeight*scale));
-const ctx=canvas.getContext('2d');
-ctx.drawImage(img,0,0,canvas.width,canvas.height);
-URL.revokeObjectURL(url);
-resolve(canvas.toDataURL('image/jpeg',0.82));
-}catch(e){
-URL.revokeObjectURL(url);
-reject(e);
+function desenharPlanta(){
+if(!canvasPlanta||!ctxPlanta)return;
+const c=ctxPlanta,g=geometriaTerreno();
+c.clearRect(0,0,canvasPlanta.width,canvasPlanta.height);
+c.fillStyle='#f5f7f3';c.fillRect(0,0,canvasPlanta.width,canvasPlanta.height);
+c.fillStyle='#dcebd9';c.fillRect(g.x,g.y,g.w,g.h);
+c.strokeStyle='#789778';c.lineWidth=3;c.strokeRect(g.x,g.y,g.w,g.h);
+c.save();c.beginPath();c.rect(g.x,g.y,g.w,g.h);c.clip();
+c.strokeStyle='rgba(75,115,75,.18)';c.lineWidth=1;
+for(let x=0;x<=terreno.largura;x++){let px=g.x+x*g.escala;c.beginPath();c.moveTo(px,g.y);c.lineTo(px,g.y+g.h);c.stroke();}
+for(let y=0;y<=terreno.altura;y++){let py=g.y+y*g.escala;c.beginPath();c.moveTo(g.x,py);c.lineTo(g.x+g.w,py);c.stroke();}
+elementos.forEach((e,i)=>desenharElemento(e,i,g));
+c.restore();
+c.fillStyle='#344c37';c.font='bold 18px Arial';c.textAlign='center';c.fillText(`${terreno.largura} m`,g.x+g.w/2,g.y-10);
+c.save();c.translate(g.x-12,g.y+g.h/2);c.rotate(-Math.PI/2);c.fillText(`${terreno.altura} m`,0,0);c.restore();
 }
-};
-img.onerror=()=>{
-URL.revokeObjectURL(url);
-reject(new Error('Não foi possível abrir a fotografia.'));
-};
-img.src=url;
-});
-}
-
-async function gerarPaisagismo(){
-if(!fotoSelecionada)return alert('Primeiro selecione uma fotografia do jardim ou quintal.');
-const descricao=document.getElementById('descricaoIA').value.trim();
-if(!descricao)return alert('Descreva como deseja o paisagismo.');
-const btn=document.getElementById('btnGerarIA');
-const status=document.getElementById('statusIA');
-btn.disabled=true;
-btn.textContent='GERANDO...';
-status.className='ai-status';
-status.textContent='Preparando a fotografia e enviando o projeto para a inteligência artificial. Isso pode levar alguns instantes...';
-document.getElementById('resultadoIA').classList.add('hidden');
-
-try{
-const fotoBase64=await prepararFotoIA(fotoSelecionada);
-
-const prompt=`Use a imagem 0 como fotografia de referência. Transforme-a em uma proposta fotorrealista de paisagismo residencial. Preserve a estrutura real do imóvel, os muros, paredes, pisos, construções, perspectiva e enquadramento da foto original. Modifique principalmente as áreas de jardim e paisagismo. Crie este projeto: ${descricao}. O resultado deve parecer uma fotografia real de um jardim pronto, com plantas proporcionais, composição profissional, acabamento de alto padrão e iluminação natural. Não inclua textos, placas, logotipos ou marcas d'água.`;
-
-// CORREÇÃO: nome exato da função publicada no Supabase
-const {data,error}=await db.functions.invoke('Gerar-paisagismo-',{
-body:{prompt,image:fotoBase64}
-});
-
-if(error)throw error;
-
-let imagem=data?.image||data?.image_url||data?.generated_image||data?.result?.image;
-
-if(typeof imagem!=='string'||!imagem){
-throw new Error(data?.error||'A função não retornou a imagem. Verifique os registros da função Gerar-paisagismo- no Supabase.');
-}
-
-if(imagem.startsWith('data:')||imagem.startsWith('http://')||imagem.startsWith('https://')){
-imagemGeradaAtual=imagem;
+function desenharElemento(e,i,g){
+const c=ctxPlanta,x=g.x+e.x*g.escala,y=g.y+e.y*g.escala,r=Math.max(12,e.tamanho*g.escala*.34);
+c.save();c.translate(x,y);c.rotate((e.rot||0)*Math.PI/180);
+if(e.tipo==='caminho'){
+c.fillStyle='#b9a184';c.strokeStyle='#8f795e';c.lineWidth=2;c.fillRect(-r*1.6,-r*.45,r*3.2,r*.9);c.strokeRect(-r*1.6,-r*.45,r*3.2,r*.9);
+}else if(e.tipo==='piscina'){
+c.fillStyle='#8bd4e8';c.strokeStyle='#438da7';c.lineWidth=3;c.beginPath();c.roundRect(-r*1.6,-r,r*3.2,r*2,.25*r);c.fill();c.stroke();
+}else if(e.tipo==='pergolado'){
+c.fillStyle='rgba(177,137,87,.25)';c.strokeStyle='#805d37';c.lineWidth=4;c.strokeRect(-r*1.2,-r*.9,r*2.4,r*1.8);
+for(let k=-2;k<=2;k++){c.beginPath();c.moveTo(k*r*.45,-r*.85);c.lineTo(k*r*.45,r*.85);c.stroke();}
+}else if(e.tipo==='banco'){
+c.fillStyle='#a8794d';c.fillRect(-r,-r*.35,r*2,r*.7);c.strokeStyle='#68472d';c.lineWidth=2;c.strokeRect(-r,-r*.35,r*2,r*.7);
+}else if(e.tipo==='pedras'){
+c.fillStyle='#a5a5a0';for(let k=0;k<5;k++){c.beginPath();c.arc((k-2)*r*.35,Math.sin(k*2)*r*.18,r*.24,0,Math.PI*2);c.fill();}
 }else{
-imagemGeradaAtual='data:image/png;base64,'+imagem;
+c.fillStyle=e.cor||'#43804c';c.beginPath();c.arc(0,0,r,0,Math.PI*2);c.fill();
+c.strokeStyle='rgba(255,255,255,.75)';c.lineWidth=2;c.stroke();
 }
-
-document.getElementById('imagemGerada').src=imagemGeradaAtual;
-document.getElementById('resultadoIA').classList.remove('hidden');
-status.textContent='Projeto gerado! Confira a proposta visual abaixo.';
-
-}catch(e){
-console.error('Erro ao gerar paisagismo:',e);
-status.textContent='Não foi possível gerar a imagem: '+(e.message||'Erro inesperado.');
-alert('Erro na geração: '+(e.message||'Verifique a conexão e tente novamente.'));
-}finally{
-btn.disabled=false;
-btn.textContent='GERAR PROJETO COM IA';
+c.font=`${Math.max(15,r*1.15)}px Arial`;c.textAlign='center';c.textBaseline='middle';c.fillText(e.emoji,x===0?0:0,0);
+if(i===selecionado){c.strokeStyle='#173d2b';c.lineWidth=3;c.setLineDash([5,4]);c.beginPath();c.arc(0,0,r+7,0,Math.PI*2);c.stroke();c.setLineDash([]);c.fillStyle='#173d2b';c.fillRect(r+2,-r-11,8,8);}
+c.restore();
 }
+function posicaoCanvas(ev){
+const rect=canvasPlanta.getBoundingClientRect(),x=(ev.clientX-rect.left)*canvasPlanta.width/rect.width,y=(ev.clientY-rect.top)*canvasPlanta.height/rect.height,g=geometriaTerreno();
+return {px:x,py:y,mx:(x-g.x)/g.escala,my:(y-g.y)/g.escala,g};
 }
-
-function baixarProjetoIA(){
-if(!imagemGeradaAtual)return;
-const a=document.createElement('a');
-a.href=imagemGeradaAtual;
-a.download='STILLUS-projeto-paisagismo.png';
-document.body.appendChild(a);
-a.click();
-a.remove();
+function inicioArraste(ev){
+ev.preventDefault();const p=posicaoCanvas(ev),g=p.g;
+if(p.mx<0||p.my<0||p.mx>terreno.largura||p.my>terreno.altura){selecionado=null;atualizarDadosElemento();desenharPlanta();return;}
+let achado=-1;
+for(let i=elementos.length-1;i>=0;i--){let e=elementos[i],dist=Math.hypot((e.x-p.mx)*g.escala,(e.y-p.my)*g.escala);if(dist<Math.max(20,e.tamanho*g.escala*.55)){achado=i;break;}}
+selecionado=achado;
+if(achado>=0){arrastando={id:ev.pointerId,dx:elementos[achado].x-p.mx,dy:elementos[achado].y-p.my};canvasPlanta.setPointerCapture(ev.pointerId);statusEditor('Arraste para mudar a posição do elemento.');}
+else statusEditor('Toque em um elemento da biblioteca para adicionar.');
+atualizarDadosElemento();desenharPlanta();
+}
+function moverArraste(ev){
+if(!arrastando||arrastando.id!==ev.pointerId)return;
+ev.preventDefault();const p=posicaoCanvas(ev),e=elementos[selecionado];
+if(!e)return;
+e.x=Math.max(0,Math.min(terreno.largura,p.mx+arrastando.dx));e.y=Math.max(0,Math.min(terreno.altura,p.my+arrastando.dy));desenharPlanta();atualizarDadosElemento();
+}
+function fimArraste(ev){if(arrastando&&arrastando.id===ev.pointerId)arrastando=null;}
+function adicionarElemento(i){
+const p=catalogoEditor[i],e={...p,id:Date.now()+Math.random(),x:terreno.largura/2,y:terreno.altura/2,rot:0};
+elementos.push(e);selecionado=elementos.length-1;desenharPlanta();atualizarDadosElemento();statusEditor(`${p.nome} adicionado. Arraste para posicionar.`);
+}
+function alterarTamanho(delta){
+if(selecionado===null||!elementos[selecionado])return statusEditor('Selecione um elemento primeiro.');
+let e=elementos[selecionado];e.tamanho=Math.max(.3,Math.min(8,e.tamanho+delta));desenharPlanta();atualizarDadosElemento();
+}
+function girarElemento(){
+if(selecionado===null||!elementos[selecionado])return statusEditor('Selecione um elemento primeiro.');
+elementos[selecionado].rot=(elementos[selecionado].rot+15)%360;desenharPlanta();atualizarDadosElemento();
+}
+function duplicarElemento(){
+if(selecionado===null||!elementos[selecionado])return statusEditor('Selecione um elemento primeiro.');
+let novo={...elementos[selecionado],id:Date.now()+Math.random(),x:Math.min(terreno.largura,elementos[selecionado].x+1),y:Math.min(terreno.altura,elementos[selecionado].y+1)};
+elementos.push(novo);selecionado=elementos.length-1;desenharPlanta();atualizarDadosElemento();statusEditor('Elemento duplicado.');
+}
+function trazerFrente(){
+if(selecionado===null||!elementos[selecionado])return;
+let e=elementos.splice(selecionado,1)[0];elementos.push(e);selecionado=elementos.length-1;desenharPlanta();atualizarDadosElemento();
+}
+function removerElemento(){
+if(selecionado===null||!elementos[selecionado])return statusEditor('Selecione um elemento primeiro.');
+elementos.splice(selecionado,1);selecionado=null;desenharPlanta();atualizarDadosElemento();statusEditor('Elemento removido.');
+}
+function atualizarDadosElemento(){
+const el=document.getElementById('dadosElemento');if(!el)return;
+if(selecionado===null||!elementos[selecionado]){el.textContent='Nenhum elemento selecionado.';return;}
+let e=elementos[selecionado];el.textContent=`${e.emoji} ${e.nome} • Posição: ${e.x.toFixed(1)} m × ${e.y.toFixed(1)} m • Tamanho: ${e.tamanho.toFixed(1)} m • Rotação: ${e.rot||0}°`;
+}
+function statusEditor(t){const el=document.getElementById('editorStatus');if(el)el.textContent=t;}
+function salvarPlantaBaixa(){
+try{localStorage.setItem(chavePlanta,JSON.stringify({terreno,elementos}));statusEditor('Desenho salvo neste navegador!');}
+catch(e){alert('Não foi possível salvar. Verifique o espaço disponível no navegador.');}
+}
+function carregarPlantaBaixa(){
+try{let bruto=localStorage.getItem(chavePlanta);if(!bruto)return statusEditor('Ainda não existe desenho salvo neste navegador.');
+let d=JSON.parse(bruto);if(!d.terreno||!Array.isArray(d.elementos))throw new Error('Arquivo inválido.');
+terreno=d.terreno;elementos=d.elementos;selecionado=null;
+document.getElementById('terrenoLargura').value=terreno.largura;document.getElementById('terrenoAltura').value=terreno.altura;
+desenharPlanta();atualizarDadosElemento();statusEditor('Último desenho carregado.');
+}catch(e){alert('Não foi possível abrir o desenho salvo.');}
+}
+function limparPlantaBaixa(){
+if(!confirm('Deseja apagar todos os elementos deste terreno?'))return;
+elementos=[];selecionado=null;desenharPlanta();atualizarDadosElemento();statusEditor('Terreno limpo. As medidas foram mantidas.');
+}
+function exportarPlanta(){
+desenharPlanta();
+const a=document.createElement('a');a.href=canvasPlanta.toDataURL('image/png');a.download='STILLUS-planta-baixa.png';document.body.appendChild(a);a.click();a.remove();statusEditor('Imagem PNG preparada para salvar.');
 }
 
 db.auth.onAuthStateChange((event,session)=>{
-if(session?.user&&!usuario){
-usuario=session.user;
-setTimeout(()=>abrirApp(),0);
-}
+if(session?.user&&!usuario){usuario=session.user;setTimeout(()=>abrirApp(),0);}
 });
-
-(async()=>{
-const {data}=await db.auth.getSession();
-if(data.session){
-usuario=data.session.user;
-await abrirApp();
-}
-})();
+(async()=>{const {data}=await db.auth.getSession();if(data.session){usuario=data.session.user;await abrirApp();}})();
+iniciarEditor();
 </script>
 </body>
 </html>
